@@ -1,0 +1,16 @@
+{
+  "name": "pi-codex-project-history",
+  "version": "0.1.1",
+  "description": "Search saved local Codex chats, commands, and changed files through the read-only App Server API.",
+  "type": "module",
+  "keywords": ["pi-package", "pi-extension", "screenpipe", "codex", "history"],
+  "files": ["extension.mjs", "src", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/merteraslan/pi-codex-project-history.git"
+  },
+  "bugs": { "url": "https://github.com/merteraslan/pi-codex-project-history/issues" },
+  "pi": { "extensions": ["./extension.mjs"] }
+}
