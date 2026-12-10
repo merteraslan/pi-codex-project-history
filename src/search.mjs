@@ -3,7 +3,6 @@ const SOURCES = ['cli', 'vscode', 'appServer', 'exec'];
 const MAX_CANDIDATES = 240;
 const MAX_TURN_PAGES = 6;
 const THREAD_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const UNREAL = /\bunreal engine\b|\bunrealeditor\b|\bue5\b|\.uproject\b|\brunuat\b|\bcookcommandlet\b/iu;
 const isoOffset = /(?:Z|[+-]\d{2}:\d{2})$/i;
 
 function timestamp(value) {
@@ -112,11 +111,18 @@ export async function searchProjectHistory(call, params, signal, now = Date.now(
   if (from >= to || to - from > 31 * DAY) throw new Error('Choose a positive date range of up to 31 days.');
   const query = compactText(params.query, 120);
   if (!query) throw new Error('Provide a topic or exact phrase to search.');
+  const { additionalTerms = [] } = params;
+  if (!Array.isArray(additionalTerms) || additionalTerms.length > 11 ||
+      additionalTerms.some(term => typeof term !== 'string' || term.length > 120 || !term.trim())) {
+    throw new Error('Provide up to 11 additional search terms of 1 to 120 characters each.');
+  }
+  const searchTerms = [query, ...additionalTerms.map(term => compactText(term, 120))];
   const scope = compactText(params.project, 200).toLowerCase();
   const count = params.limit ?? 8;
   if (!Number.isInteger(count) || count < 1 || count > 12) throw new Error('Limit must be between 1 and 12.');
-  const escape = s => s.replace(/[.*+?^$${}()|[\]\\]/g, '\\$&');
-  const pattern = /^(?:unreal(?: engine)?|ue5)$/i.test(query) ? UNREAL : new RegExp(escape(query), 'iu');
+  const alternatives = searchTerms.toSorted((left, right) => right.length - left.length)
+    .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const pattern = new RegExp(alternatives.join('|'), 'iu');
   const match = text => pattern.exec(text);
   const filters = params.includeArchived ? [false, true] : [false];
   const lists = await Promise.all(filters.map(value => listCandidates(call, value, from, to, scope)));
@@ -155,7 +161,7 @@ export async function searchProjectHistory(call, params, signal, now = Date.now(
     skippedThreads > 0 || partialThreads > 0;
   const sorted = [...projects.values()].map(project => ({ ...project, matches: project.matches.sort(rank).slice(0, 4) }))
     .sort((a, b) => rank(a.matches[0], b.matches[0]) || a.cwd.localeCompare(b.cwd));
-  return { query, from: new Date(from).toISOString(), to: new Date(to).toISOString(),
+  return { query, searchTerms, from: new Date(from).toISOString(), to: new Date(to).toISOString(),
     archivedIncluded: params.includeArchived === true, scannedThreads: Math.min(candidates.length, MAX_CANDIDATES) - skippedThreads,
     skippedThreads, partialThreads, coverageIncomplete,
     totalProjects: sorted.length, projects: sorted.slice(0, count) };

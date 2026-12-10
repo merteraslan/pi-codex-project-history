@@ -7,8 +7,18 @@ Search your saved local Codex conversations for a topic, exact phrase, command, 
 - Which Codex chats mentioned “database migration” this month?
 - Where did I run `npm publish` in the last seven days? Show the commands and chat links.
 - Which chats changed `vite.config.ts` last week?
+- Find chats from last week that mention any of “docker compose”, “Dockerfile”, or “compose.yaml”.
 
-Search matches text in user and assistant messages, recorded commands, and changed file paths. Results label message matches as mentions and show the type and status of recorded actions when available. Searches are case-insensitive and normally match literal text. The built-in Unreal Engine query also recognizes UE5, UnrealEditor, `.uproject` files, and Unreal build commands.
+Search matches text in user and assistant messages, recorded commands, and changed file paths. Results label message matches as mentions and show the type and status of recorded actions when available. Search terms are case-insensitive literal substrings. A result can match any of the supplied terms.
+
+In chat, list the terms you want to match. For a direct tool call, pass the first term in `query` and up to 11 alternatives in `additionalTerms`. The response includes the terms searched.
+
+```json
+{
+  "query": "docker compose",
+  "additionalTerms": ["Dockerfile", "compose.yaml"]
+}
+```
 
 ## Requirements and installation
 
